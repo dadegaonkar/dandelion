@@ -21,10 +21,11 @@
       <header class="masthead">
         <div class="eyebrow"><span class="dot"></span> A small field study <span class="rule"></span> 01</div>
         <h1>make<br />a<br /><em>wish</em></h1>
-        <p class="dek">A dandelion clock, waiting<br />for a little weather.</p>
+        <p class="dek">Dandelion fluff, waiting<br />for a little weather.</p>
       </header>
 
       <aside class="instructions" aria-live="polite">
+        <div class="wish-prompt" id="wishPrompt" aria-hidden="true"><span>✦</span> tap to grow another</div>
         <div class="mic-state"><span class="status-led" id="statusLed"></span><span id="statusText">Listening for a breeze</span></div>
         <p id="helperText">Blow a little harder into your microphone<br />or use the button below.</p>
         <button class="mic-toggle" id="toggleMic" type="button"><span class="mic-icon">◉</span> Turn mic off</button>
@@ -32,7 +33,6 @@
         <button class="reset-link" id="reset" type="button">reset the clock</button>
       </aside>
 
-      <div class="wish-prompt" id="wishPrompt" aria-hidden="true"><span>✦</span> tap anywhere to grow another</div>
       <div class="meter"><span>WIND</span><div class="meter-track"><i id="meterFill"></i></div></div>
       <div class="signature">Dandelion<br /><span>Taraxacum officinale</span></div>
     </main>

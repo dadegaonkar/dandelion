@@ -1,7 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 const dandelionCanvas = document.getElementById('dandelionCanvas');
 const renderer = new THREE.WebGLRenderer({ canvas: dandelionCanvas, alpha: true, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const isMobile = innerWidth < 620;
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
 renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -13,11 +14,12 @@ const plant = new THREE.Group();
 const stem = new THREE.Group();
 const head = new THREE.Group();
 const seeds = [];
+const seedCount = isMobile ? 112 : 144;
 let bloomTime = 0;
 plant.add(stem); plant.add(head); scene.add(plant);
 plant.position.y = -5.7;
 const sunLight = new THREE.DirectionalLight(0xfff0c4, 2.6);
-sunLight.position.set(-4, 7, 6); sunLight.castShadow = true; sunLight.shadow.mapSize.set(1024, 1024); scene.add(sunLight);
+sunLight.position.set(-4, 7, 6); sunLight.castShadow = true; sunLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024); scene.add(sunLight);
 scene.add(new THREE.HemisphereLight(0xd9f4ff, 0x284d45, 1.2));
 const sun = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe29a, transparent: true, opacity: .7 }));
 sun.position.set(3.9, 3.6, -2); scene.add(sun);
@@ -51,7 +53,7 @@ function curveStem() {
 
 function makeSeed(index) {
   const group = new THREE.Group();
-  const theta = index / 144 * Math.PI * 2 + (Math.random() - .5) * .03;
+  const theta = index / seedCount * Math.PI * 2 + (Math.random() - .5) * .03;
   const elevation = (Math.random() - .5) * .72;
   const dir = new THREE.Vector3(Math.cos(theta) * Math.cos(elevation), Math.sin(theta) * Math.cos(elevation), Math.sin(elevation)).normalize();
   const radius = .92 + Math.random() * .63;
@@ -84,7 +86,7 @@ function makeSeed(index) {
     acheneHairs.push(hairStart.x, hairStart.y, hairStart.z, hairEnd.x, hairEnd.y, hairEnd.z);
   }
   const hairGeometry = new THREE.BufferGeometry(); hairGeometry.setAttribute('position', new THREE.Float32BufferAttribute(acheneHairs, 3)); group.add(new THREE.LineSegments(hairGeometry, acheneHairMaterial.clone()));
-  group.userData = { index, theta, radius, line, age: 0, growth: 0, growthDelay: index / 144 * .82 + Math.random() * .18, detached: false, velocity: new THREE.Vector3() };
+  group.userData = { index, theta, radius, line, age: 0, growth: 0, growthDelay: index / seedCount * .82 + Math.random() * .18, detached: false, velocity: new THREE.Vector3() };
   group.scale.setScalar(.001);
   group.visible = false;
   head.add(group); seeds.push(group);
@@ -148,7 +150,7 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
 }
 
-curveStem(); for (let i = 0; i < 144; i++) makeSeed(i); resize();
+curveStem(); for (let i = 0; i < seedCount; i++) makeSeed(i); resize();
 window.addEventListener('resize', resize);
 window.dandelion3D = { update, release, reset };
 window.dandelionBloomCleared = () => {

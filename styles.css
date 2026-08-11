@@ -49,12 +49,22 @@ h1 em { color: var(--paper); font-weight: 600; }
 .wish-prompt { left: 50%; bottom: 48px; transform: translateX(-50%) translateY(8px); opacity: 0; color: var(--paper); font-size: 10px; letter-spacing: .02em; transition: opacity 1.2s, transform 1.2s; pointer-events: none; white-space: nowrap; }
 .wish-prompt.visible { opacity: .9; transform: translateX(-50%) translateY(0); }
 .wish-prompt span { color: var(--yellow); font-size: 15px; vertical-align: -2px; margin-right: 7px; }
+.instructions .wish-prompt { display: none; }
 
 @media (max-width: 620px) {
-  .masthead { top: 26px; left: 22px; }
-  .instructions { top: auto; right: 22px; bottom: 22px; width: 190px; padding: 13px; }
-  .instructions p { margin: 8px 0 10px; }
-  .meter { bottom: 29px; left: 22px; }
+  .masthead { top: 26px; left: 22px; right: 22px; }
+  .eyebrow { font-size: 9px; gap: 7px; }
+  .rule { width: 28px; }
+  h1 { margin-top: 17px; font-size: clamp(66px, 18vw, 92px); }
+  .dek { font-size: 10px; }
+  .instructions { top: auto; right: 20px; bottom: 18px; left: auto; width: min(310px, calc(100vw - 40px)); padding: 11px 12px 9px; }
+  .instructions p { margin: 7px 0 8px; font-size: 9px; line-height: 1.45; }
+  #simulate, .mic-toggle { min-height: 38px; padding-top: 8px; padding-bottom: 8px; }
+  .reset-link { display: none; }
+  .instructions .wish-prompt { position: static; display: block; width: auto; margin: 0 0 9px; transform: none; opacity: 0; font-size: 9px; text-align: left; }
+  .instructions .wish-prompt.visible { transform: none; opacity: .9; }
+  .instructions .wish-prompt span { font-size: 13px; }
+  .meter { top: 27px; right: 22px; bottom: auto; left: auto; width: 118px; }
   .signature { top: 176px; right: 22px; bottom: auto; }
-  .wish-prompt { bottom: 147px; }
+  .wish-prompt { bottom: 160px; font-size: 9px; }
 }
