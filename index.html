@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#3977ab" />
+    <meta name="theme-color" content="#6f9ec1" />
     <link rel="icon" href="data:," />
     <title>Make a wish</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -20,7 +20,7 @@
 
       <header class="masthead">
         <div class="eyebrow"><span class="dot"></span> Notes from the meadow <span class="rule"></span> 01</div>
-        <h1>make<br />a<br /><em>wish</em></h1>
+        <h1>make a<br class="title-break" /><em>wish</em></h1>
         <p class="dek">A little weather,<br />a wish set loose.</p>
       </header>
 
@@ -28,8 +28,8 @@
         <div class="wish-prompt" id="wishPrompt" aria-hidden="true"><span>✦</span> begin another wish</div>
         <div class="mic-state"><span class="status-led" id="statusLed"></span><span id="statusText">Listening to the air</span></div>
         <p id="helperText">Give the seeds a proper breath<br />or borrow the wind below.</p>
-        <button class="mic-toggle" id="toggleMic" type="button"><span class="mic-icon">◉</span> Quiet the wind</button>
-        <button id="simulate" type="button"><span class="wind-icon">↝</span> Borrow the wind</button>
+        <button class="mic-toggle" id="toggleMic" type="button"><span class="mic-icon">■</span> Quiet the wind</button>
+        <button id="simulate" type="button"><span class="wind-icon">≈&gt;</span> Borrow the wind</button>
         <button class="reset-link" id="reset" type="button">plant another wish</button>
       </aside>
 

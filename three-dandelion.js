@@ -1,11 +1,11 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 const dandelionCanvas = document.getElementById('dandelionCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas: dandelionCanvas, alpha: true, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: dandelionCanvas, alpha: true, antialias: false });
 const isMobile = innerWidth < 620;
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
+renderer.setPixelRatio(1);
 renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.BasicShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, .1, 100);
 camera.position.z = 10;
@@ -14,21 +14,31 @@ const plant = new THREE.Group();
 const stem = new THREE.Group();
 const head = new THREE.Group();
 const seeds = [];
-const seedCount = isMobile ? 112 : 144;
+const seedCount = isMobile ? 76 : 96;
 let bloomTime = 0;
 plant.add(stem); plant.add(head); scene.add(plant);
 plant.position.y = -5.7;
-const sunLight = new THREE.DirectionalLight(0xfff0c4, 2.6);
+const sunLight = new THREE.DirectionalLight(0xfff0c4, 2.1);
 sunLight.position.set(-4, 7, 6); sunLight.castShadow = true; sunLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024); scene.add(sunLight);
-scene.add(new THREE.HemisphereLight(0xd9f4ff, 0x284d45, 1.2));
-const sun = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe29a, transparent: true, opacity: .7 }));
+scene.add(new THREE.HemisphereLight(0xd9f4ff, 0x284d45, 1.45));
+const sun = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd76b, transparent: true, opacity: .85 }));
 sun.position.set(3.9, 3.6, -2); scene.add(sun);
-const stemMaterial = new THREE.MeshStandardMaterial({ color: 0x285c54, roughness: .7, metalness: 0 });
-const seedMaterial = new THREE.LineBasicMaterial({ color: 0xfff3cf, transparent: true, opacity: .9 });
-const seedBodyMaterial = new THREE.MeshStandardMaterial({ color: 0xc89538, roughness: .8, metalness: 0, transparent: true, opacity: .9 });
-const acheneMaterial = new THREE.MeshStandardMaterial({ color: 0x7e4e2d, roughness: .86, metalness: 0, transparent: true, opacity: .96 });
-const acheneHairMaterial = new THREE.LineBasicMaterial({ color: 0xb27a4d, transparent: true, opacity: .85 });
-const coreMaterial = new THREE.MeshStandardMaterial({ color: 0xf2eee2, roughness: .95, metalness: 0 });
+const coreFill = new THREE.PointLight(0xfff0c4, .95, 4.5, 2);
+coreFill.position.set(0, 0, 3);
+head.add(coreFill);
+const stemMaterial = new THREE.MeshStandardMaterial({ color: 0x31593f, roughness: 1, metalness: 0 });
+const seedMaterial = new THREE.LineBasicMaterial({ color: 0xfff0c4, transparent: true, opacity: .95 });
+const seedBodyMaterial = new THREE.MeshStandardMaterial({ color: 0xc9953d, roughness: 1, metalness: 0, transparent: true, opacity: .95 });
+const acheneMaterial = new THREE.MeshStandardMaterial({ color: 0x86532e, roughness: 1, metalness: 0, transparent: true, opacity: .98 });
+const acheneHairMaterial = new THREE.LineBasicMaterial({ color: 0xb87948, transparent: true, opacity: .9 });
+const coreMaterial = new THREE.ShaderMaterial({
+  uniforms: {
+    bulbColor: { value: new THREE.Color(0xf0e6c9) },
+    lightDirection: { value: new THREE.Vector3(-.45, .7, .6).normalize() }
+  },
+  vertexShader: `varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `precision highp float; uniform vec3 bulbColor; uniform vec3 lightDirection; varying vec3 vNormal; void main() { float light = dot(normalize(vNormal), lightDirection); float shade = mix(.88, 1.0, smoothstep(-.35, .75, light)); gl_FragColor = vec4(bulbColor * shade, 1.0); }`
+});
 const core = new THREE.Mesh(new THREE.SphereGeometry(.34, 28, 20), coreMaterial);
 core.scale.setScalar(1);
 core.position.z = .08;
@@ -66,8 +76,8 @@ function makeSeed(index) {
   // Build the crown in the plane perpendicular to the seed axis so it stays centered in 3D.
   const side = new THREE.Vector3(0, 0, 1).cross(dir).normalize();
   const lift = dir.clone().cross(side).normalize();
-  for (let ray = 0; ray < 12; ray++) {
-    const ringAngle = ray / 12 * Math.PI * 2;
+  for (let ray = 0; ray < 10; ray++) {
+    const ringAngle = ray / 10 * Math.PI * 2;
     const crownRadius = .17 + Math.sin(ringAngle * 3 + index) * .014;
     const tip = end.clone().addScaledVector(dir, -.11).addScaledVector(side, Math.cos(ringAngle) * crownRadius).addScaledVector(lift, Math.sin(ringAngle) * crownRadius);
     pappus.push(end.x, end.y, end.z, tip.x, tip.y, tip.z);
@@ -150,7 +160,8 @@ function update(dt, now, strength) {
 function resize() {
   const aspect = innerWidth / innerHeight; const viewHeight = 10;
   camera.left = -viewHeight * aspect / 2; camera.right = viewHeight * aspect / 2; camera.top = viewHeight / 2; camera.bottom = -viewHeight / 2; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight, false);
+  const pixelScale = isMobile ? 3 : 4;
+  renderer.setSize(Math.max(160, Math.floor(innerWidth / pixelScale)), Math.max(120, Math.floor(innerHeight / pixelScale)), false);
 }
 
 curveStem(); for (let i = 0; i < seedCount; i++) makeSeed(i); resize();
