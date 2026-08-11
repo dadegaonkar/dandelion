@@ -12,6 +12,7 @@ const toggleMicButton = document.getElementById('toggleMic');
 let width, height, dpr, flower, particles = [], clouds = [], time = 0, last = 0;
 let audioContext, analyser, micData, micStream, micReady = false, micEnabled = true, simulated = 0;
 let blowCharge = 0, releaseCooldown = 0;
+let cloudWindPixels = 6;
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -123,7 +124,7 @@ function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); width = innerWidth; height = innerHeight;
   canvas.width = width * dpr; canvas.height = height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   skyCanvas.width = width * dpr; skyCanvas.height = height * dpr;
-  clouds = [{ x: width * .14, y: height * .25, scale: .82, speed: .010 }, { x: width * .79, y: height * .34, scale: .58, speed: -.007 }, { x: width * .6, y: height * .13, scale: .35, speed: .004 }];
+  clouds = [{ x: width * .14, y: height * .25, scale: .82, speed: 1, drift: .82 }, { x: width * .79, y: height * .34, scale: .58, speed: -1, drift: .62 }, { x: width * .6, y: height * .13, scale: .35, speed: 1, drift: .42 }];
   if (!flower) resetFlower();
 }
 
@@ -142,8 +143,9 @@ function resetFlower() {
   wishPrompt.classList.remove('visible');
 }
 
-function cloud(c) {
-  c.x += c.speed; if (c.x > width + 140) c.x = -160; if (c.x < -180) c.x = width + 100;
+function cloud(c, dt) {
+  c.x += Math.sign(c.speed) * cloudWindPixels * dt * c.drift;
+  if (c.x > width + 140) c.x = -160; if (c.x < -180) c.x = width + 100;
   ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.scale, c.scale); ctx.fillStyle = 'rgba(246, 237, 218, .18)';
   ctx.beginPath(); ctx.ellipse(0, 9, 79, 16, 0, 0, TAU); ctx.ellipse(-37, 2, 34, 21, 0, 0, TAU); ctx.ellipse(5, -9, 43, 28, 0, 0, TAU); ctx.ellipse(42, 4, 27, 17, 0, 0, TAU); ctx.fill(); ctx.restore();
 }
@@ -193,7 +195,7 @@ function release(strength) {
   const amount = Math.min(available.length, Math.max(1, Math.floor(strength * 3)));
   available.sort((a, b) => Math.cos(a.theta) - Math.cos(b.theta));
   for (let i = 0; i < amount; i++) { const p = available[i]; p.gone = true; particles.push({ ...p, detached: true, x: flower.anchorX + Math.cos(p.theta) * p.radius * .14, y: flower.headY + Math.sin(p.theta) * p.radius * .14, vx: rand(18, 42) * (1 + strength / 18), vy: rand(-40, -12), age: 0, life: rand(2.7, 4.8) }); }
-  if (particles.filter(p => !p.gone).length === 0) { flower.wilt = 1; stateText.textContent = 'The wish has left'; setTimeout(() => wishPrompt.classList.add('visible'), 800); }
+  if (particles.filter(p => !p.gone).length === 0) { flower.wilt = 1; stateText.textContent = 'Your wish is away'; setTimeout(() => wishPrompt.classList.add('visible'), 800); }
 }
 
 function drawDetached(dt, strength) {
@@ -203,7 +205,7 @@ function drawDetached(dt, strength) {
 
 function animate(now) {
   const dt = Math.min((now - last) / 1000 || 0, .04); last = now; time = now;
-  drawSky(now); ctx.clearRect(0, 0, width, height); clouds.forEach(cloud);
+  drawSky(now); ctx.clearRect(0, 0, width, height); clouds.forEach(c => cloud(c, dt));
   const level = getWindLevel(); meterFill.style.width = `${level * 100}%`;
   const trigger = level > .36;
   blowCharge = trigger ? Math.min(1, blowCharge + dt * 2.8) : Math.max(0, blowCharge - dt * 1.8);
@@ -226,20 +228,35 @@ async function setupMic() {
   audioContext = new (window.AudioContext || window.webkitAudioContext)(); analyser = audioContext.createAnalyser(); analyser.fftSize = 512; micData = new Uint8Array(analyser.fftSize); audioContext.createMediaStreamSource(micStream).connect(analyser); micReady = true;
 }
 
+function loadLocalWind() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}&longitude=${coords.longitude}&current=wind_speed_10m&wind_speed_unit=ms`;
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const data = await response.json();
+      const windMS = Number(data.current?.wind_speed_10m);
+      if (Number.isFinite(windMS)) cloudWindPixels = clamp(4 + windMS * 1.1, 4, 20);
+    } catch { /* Keep the calm default when weather data is unavailable. */ }
+  }, () => {}, { enableHighAccuracy: false, maximumAge: 900000, timeout: 7000 });
+}
+
 async function toggleMic() {
   if (micEnabled) {
     micEnabled = false; if (micStream) micStream.getTracks().forEach(track => track.stop());
     if (audioContext?.state === 'running') await audioContext.suspend();
-    toggleMicButton.classList.add('is-off'); toggleMicButton.innerHTML = '<span class="mic-icon">◉</span> Turn mic on'; statusLed.classList.add('off'); stateText.textContent = 'Microphone is off'; helperText.innerHTML = 'Mic input is paused.<br />Turn it on to blow.';
+    toggleMicButton.classList.add('is-off'); toggleMicButton.innerHTML = '<span class="mic-icon">◉</span> Wake the wind'; statusLed.classList.add('off'); stateText.textContent = 'The air is resting'; helperText.innerHTML = 'The listening is paused.<br />Wake it when you are ready.';
   } else {
-    try { await setupMic(); micEnabled = true; toggleMicButton.classList.remove('is-off'); toggleMicButton.innerHTML = '<span class="mic-icon">◉</span> Turn mic off'; statusLed.classList.remove('off'); stateText.textContent = 'Listening for a breeze'; helperText.innerHTML = 'Blow a little harder into your microphone<br />or use the button below.'; } catch { stateText.textContent = 'Microphone unavailable'; }
+    try { await setupMic(); micEnabled = true; toggleMicButton.classList.remove('is-off'); toggleMicButton.innerHTML = '<span class="mic-icon">◉</span> Quiet the wind'; statusLed.classList.remove('off'); stateText.textContent = 'Listening to the air'; helperText.innerHTML = 'Give the seeds a proper breath<br />or borrow the wind below.'; } catch { stateText.textContent = 'The wind sensor is shy'; }
   }
 }
 
-document.getElementById('simulate').addEventListener('click', () => { simulated = 1; stateText.textContent = 'A breeze is passing'; });
+document.getElementById('simulate').addEventListener('click', () => { simulated = 1; stateText.textContent = 'The wind has found you'; });
 toggleMicButton.addEventListener('click', toggleMic);
 document.getElementById('reset').addEventListener('click', resetFlower);
 canvas.addEventListener('click', () => { if (flower.wilt || window.__dandelionCleared) resetFlower(); });
 window.addEventListener('resize', resize);
 initSkyShader(); resize(); requestAnimationFrame(animate);
-setupMic().then(() => { stateText.textContent = 'Listening for a breeze'; }).catch(() => { micReady = false; micEnabled = false; toggleMicButton.classList.add('is-off'); toggleMicButton.innerHTML = '<span class="mic-icon">◉</span> Turn mic on'; statusLed.classList.add('off'); stateText.textContent = 'Microphone resting'; helperText.innerHTML = 'No microphone? That’s okay.<br />Use the breeze button below.'; });
+setupMic().then(() => { stateText.textContent = 'Listening to the air'; }).catch(() => { micReady = false; micEnabled = false; toggleMicButton.classList.add('is-off'); toggleMicButton.innerHTML = '<span class="mic-icon">◉</span> Wake the wind'; statusLed.classList.add('off'); stateText.textContent = 'The wind is quiet here'; helperText.innerHTML = 'No listening needed.<br />Borrow the wind below.'; });
+loadLocalWind();

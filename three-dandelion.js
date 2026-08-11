@@ -121,11 +121,14 @@ function release(strength) {
 
 function update(dt, now, strength) {
   bloomTime += dt;
-  const sway = Math.sin(now * .001 * Math.PI * 2 / 2.6) * .055;
-  plant.rotation.z = sway; head.position.y = 5.35 + Math.sin(now * .001 * Math.PI * 2 / 2.3) * .025;
+  const t = now * .001;
+  const sway = (Math.sin(t * Math.PI * 2 / 7.2) * .72 + Math.sin(t * Math.PI * 2 / 4.9 + 1.8) * .2 + Math.sin(t * Math.PI * 2 / 10.5 + .45) * .08) * .055;
+  plant.rotation.z = sway;
+  plant.rotation.x = Math.sin(t * Math.PI * 2 / 9.2 + .9) * .008;
+  head.position.y = 5.35 + (Math.sin(t * Math.PI * 2 / 6.3 + .7) * .7 + Math.sin(t * Math.PI * 2 / 4.8 + 2.2) * .3) * .025;
   const wilted = seeds.every(seed => seed.userData.detached);
-  head.rotation.z = wilted ? -.12 : Math.sin(now * .0017) * .012;
-  head.rotation.y = wilted ? -.06 : Math.sin(now * .0011) * .045;
+  head.rotation.z = wilted ? -.12 : Math.sin(t * Math.PI * 2 / 6.8 + 1.2) * .012;
+  head.rotation.y = wilted ? -.06 : (Math.sin(t * Math.PI * 2 / 8.1) * .7 + Math.sin(t * Math.PI * 2 / 5.4 + 1.1) * .3) * .045;
   seeds.forEach(seed => {
     const data = seed.userData;
     if (!data.detached && data.growth < 1) {
@@ -155,5 +158,5 @@ window.addEventListener('resize', resize);
 window.dandelion3D = { update, release, reset };
 window.dandelionBloomCleared = () => {
   const prompt = document.getElementById('wishPrompt'); const status = document.getElementById('statusText');
-  window.__dandelionCleared = true; status.textContent = 'The wish has left'; setTimeout(() => prompt.classList.add('visible'), 800);
+  window.__dandelionCleared = true; status.textContent = 'Your wish is away'; setTimeout(() => prompt.classList.add('visible'), 800);
 };
